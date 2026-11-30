@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>전국 호텔·관광숙박시설 현황 대시보드</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#182238;--muted:#69758b;--blue:#3158c9;--line:#e5e9f2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,"Noto Sans KR",sans-serif}
+header{background:linear-gradient(120deg,#15254f,#3158c9);color:white;padding:34px max(20px,calc((100% - 1180px)/2))}
+header small{opacity:.8;letter-spacing:.12em;font-weight:bold}h1{font-size:clamp(25px,4vw,36px);margin:10px 0}header p{margin:0;color:#dce5ff}
+main{max-width:1180px;margin:25px auto;padding:0 18px 48px}.meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.tag{background:#e7edff;color:#2949a5;padding:7px 11px;border-radius:30px;font-size:12px;font-weight:bold}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}.card{background:white;border:1px solid var(--line);border-radius:15px;padding:18px;box-shadow:0 4px 16px #1822380a}.klabel{font-size:13px;color:var(--muted)}.kval{font-size:clamp(22px,3vw,30px);font-weight:800;margin:8px 0}.hint{font-size:11px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:15px}.panel h2{font-size:16px;margin:0 0 5px}.sub{font-size:12px;color:var(--muted);margin-bottom:12px}.chart{height:300px;position:relative}
+.note{background:#fff8e8;border:1px solid #f1dfb5;color:#70551b;padding:14px;border-radius:12px;margin:15px 0;font-size:12px;line-height:1.7}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--muted);background:#f8f9fc}td.num,th.num{text-align:right}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:12px}
+footer{font-size:12px;color:var(--muted);line-height:1.8;margin-top:20px;border-top:1px solid var(--line);padding-top:15px}
+@media(max-width:760px){.kpis{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.chart{height:260px}}
+@media(max-width:420px){.kpis{grid-template-columns:1fr 1fr}.card{padding:13px}}
+</style>
+</head>
+<body>
+<header><small>PUBLIC TOURISM DATA · DASHBOARD</small><h1>전국 호텔·관광숙박시설 현황</h1><p>지역별 호텔 공급과 숙박업태별 시설·객실 규모를 살펴보는 데이터 대시보드</p></header>
+<main>
+<div class="meta"><span class="tag">호텔 개별 현황 · 2026.06.01</span><span class="tag">관광숙박시설 집계 · 2025.12.31</span><span class="tag">문화체육관광부 자료</span></div>
+<section class="kpis">
+<div class="card"><div class="klabel">관광숙박시설 업체 수</div><div class="kval">2,996개</div><div class="hint">2025.12.31 기준</div></div>
+<div class="card"><div class="klabel">관광숙박시설 객실 수</div><div class="kval">226,840실</div><div class="hint">2025.12.31 기준</div></div>
+<div class="card"><div class="klabel">등급 인정 호텔 수</div><div class="kval">863개</div><div class="hint">2026.06.01 기준</div></div>
+<div class="card"><div class="klabel">등급 인정 호텔 객실 수</div><div class="kval">111,556실</div><div class="hint">2026.06.01 기준</div></div>
+</section>
+<div class="note"><b>데이터 해석 유의사항</b><br>관광숙박시설 집계(2025.12.31)와 등급 인정 호텔 목록(2026.06.01)은 기준일과 포함 범위가 다릅니다. 따라서 두 자료의 시설 수·객실 수를 동일 모집단으로 간주하거나 직접 증감 비교하지 않습니다. 제공된 CSV에는 개·폐업 이력이나 영업기간이 포함되어 있지 않아 폐업률을 계산할 수 없습니다.</div>
+<section class="grid">
+<div class="card panel"><h2>업태별 업체 수</h2><div class="sub">관광숙박시설 집계 · 2025.12.31</div><div class="chart"><canvas id="types"></canvas></div></div>
+<div class="card panel"><h2>업태별 객실 수</h2><div class="sub">관광숙박시설 집계 · 2025.12.31</div><div class="chart"><canvas id="rooms"></canvas></div></div>
+<div class="card panel"><h2>지역별 등급 인정 호텔 수</h2><div class="sub">호텔 개별 현황 · 2026.06.01</div><div class="chart"><canvas id="regions"></canvas></div></div>
+<div class="card panel"><h2>지역별 등급 인정 호텔 객실 수</h2><div class="sub">호텔 개별 현황 · 2026.06.01</div><div class="chart"><canvas id="regionRooms"></canvas></div></div>
+</section>
+<section class="card" style="margin-top:15px"><h2>업태별 숙박 공급 현황</h2><div class="sub">업체 수와 객실 수는 별도 단위로 표시</div><div class="tablewrap"><table><thead><tr><th>숙박업 구분</th><th class="num">업체 수</th><th class="num">객실 수</th><th class="num">객실 비중</th></tr></thead><tbody id="typeRows"></tbody></table></div></section>
+<section class="card" style="margin-top:15px"><h2>지역별 호텔 현황</h2><div class="sub">등급 인정 호텔 기준 · 호텔 수 내림차순</div><div class="tablewrap"><table><thead><tr><th>지역</th><th class="num">호텔 수</th><th class="num">객실 수</th><th class="num">평균 객실 수</th></tr></thead><tbody id="regionRows"></tbody></table></div></section>
+<footer><b>출처</b><br>문화체육관광부, 「전국 관광숙박시설 현황」(2025.12.31 기준), 「전국호텔현황」(2026.06.01 기준).<br>본 페이지는 저장소 README에 정리된 통계 수치를 시각화했습니다. 원본 CSV의 전체 개별 레코드가 저장소에 포함되어 있지 않아 호텔 개별 검색 기능은 제공하지 않습니다.<br><br>참고: DB프렌드 숙박업 인허가·폐업 통계, 한국관광 데이터랩, 공공데이터포털. 폐업 관련 참고 지표는 별도 원자료 확인 전까지 본 대시보드의 계산값으로 사용하지 않습니다.</footer>
+</main>
+<script>
+const types=[
+["관광호텔업",1114,142075],["휴양 콘도미니엄업",250,50318],["호스텔업",1406,19136],["가족호텔업",153,13577],["소형호텔업",60,1453],["한국전통호텔업",11,201],["의료관광호텔업",2,80],["수상관광호텔업",0,0]
+];
+const regions=[
+["서울",291,48960],["경기",107,12279],["부산",82,10762],["인천",67,8952],["경남",64,4802],["강원",50,5528],["전남",44,3669],["경북",40,3828],["전북",29,3454],["대구",25,2327],["울산",16,2126],["충북",15,1314],["대전",13,1400],["충남",13,1355],["광주",5,488],["세종",2,312]
+];
+const n=v=>Number(v).toLocaleString("ko-KR");
+const opts={responsive:true,maintainAspectRatio:false,indexAxis:"y",plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,grid:{color:"#edf0f5"}},y:{grid:{display:false}}}};
+function makeChart(id,labels,values){new Chart(document.getElementById(id),{type:"bar",data:{labels,datasets:[{data:values,backgroundColor:"#5273d8",borderRadius:5}]},options:opts})}
+makeChart("types",types.map(x=>x[0]),types.map(x=>x[1]));
+makeChart("rooms",types.map(x=>x[0]),types.map(x=>x[2]));
+makeChart("regions",regions.map(x=>x[0]),regions.map(x=>x[1]));
+makeChart("regionRooms",regions.map(x=>x[0]),regions.map(x=>x[2]));
+document.getElementById("typeRows").innerHTML=types.map(x=>'<tr><td>'+x[0]+'</td><td class="num">'+n(x[1])+'</td><td class="num">'+n(x[2])+'</td><td class="num">'+(x[2]/226840*100).toFixed(1)+'%</td></tr>').join("");
+document.getElementById("regionRows").innerHTML=regions.map(x=>'<tr><td>'+x[0]+'</td><td class="num">'+n(x[1])+'</td><td class="num">'+n(x[2])+'</td><td class="num">'+(x[2]/x[1]).toFixed(1)+'</td></tr>').join("");
+</script>
+</body></html>
