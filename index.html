@@ -59,8 +59,24 @@ const FILES={tour:"문화체육관광부_전국 관광숙박시설 현황_202512
 const fmt=n=>Number(n||0).toLocaleString("ko-KR");
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let hotels=[],tourRows=[],filtered=[],page=1,pageSize=25,charts={};
-function parseCSV(name){return fetch("./"+encodeURIComponent(name),{cache:"no-cache"}).then(r=>{if(!r.ok)throw Error("CSV 파일을 불러오지 못했습니다: "+name+" (HTTP "+r.status+")");return r.text()}).then(t=>{const parsed=Papa.parse(t,{header:true,skipEmptyLines:true,dynamicTyping:false});if(parsed.errors.length)throw Error(name+" CSV 형식 오류: "+parsed.errors[0].message);if(!parsed.data.length)throw Error(name+" 파일에 데이터가 없습니다.");return parsed.data})}
-function makeChart(id,type,labels,values,horizontal=false){if(charts[id])charts[id].destroy();charts[id]=new Chart(document.getElementById(id),{type,data:{labels,datasets:[{data:values,backgroundColor:"#5273d8",borderRadius:5,borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:horizontal?"y":"x",plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,grid:{color:"#edf0f5"}},y:{beginAtZero:true,grid:{display:horizontal?false:true}}}}})}
+function parseCSVText(text){
+ const rows=[];let row=[],field="",quoted=false;
+ for(let i=0;i<text.length;i++){const c=text[i];if(quoted){if(c==='"'&&text[i+1]==='"'){field+='"';i++}else if(c==='"')quoted=false;else field+=c}else if(c==='"'){quoted=true}else if(c===","){row.push(field);field=""}else if(c==="\\n"||c==="\\r"){if(c==="\\r"&&text[i+1]==="\\n")i++;row.push(field);if(row.some(v=>v.trim()!==""))rows.push(row);row=[];field=""}else field+=c}
+ row.push(field);if(row.some(v=>v.trim()!==""))rows.push(row);if(!rows.length)throw Error("CSV 파일이 비어 있습니다.");
+ const headers=rows.shift().map((v,i)=>i===0?v.replace(/^\\uFEFF/,"").trim():v.trim());
+ return rows.map(values=>Object.fromEntries(headers.map((h,i)=>[h,(values[i]??"").trim()])));
+}
+function parseCSV(name){return fetch("./"+encodeURIComponent(name),{cache:"no-cache"}).then(r=>{if(!r.ok)throw Error("CSV 파일을 불러오지 못했습니다: "+name+" (HTTP "+r.status+")");return r.text()}).then(t=>{const data=parseCSVText(t);if(!data.length)throw Error(name+" 파일에 데이터가 없습니다.");return data})}
+function makeChart(id,type,labels,values,horizontal=false){
+ if(charts[id])charts[id].destroy();
+ const canvas=document.getElementById(id);
+ if(typeof Chart!=="undefined"){charts[id]=new Chart(canvas,{type,data:{labels,datasets:[{data:values,backgroundColor:"#5273d8",borderRadius:5,borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:horizontal?"y":"x",plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,grid:{color:"#edf0f5"}},y:{beginAtZero:true,grid:{display:horizontal?false:true}}}}});return}
+ const box=canvas.parentElement,ctx=canvas.getContext("2d"),w=box.clientWidth,h=box.clientHeight,dpr=window.devicePixelRatio||1;canvas.width=w*dpr;canvas.height=h*dpr;canvas.style.width=w+"px";canvas.style.height=h+"px";ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);ctx.font="11px Arial";ctx.fillStyle="#68758c";
+ const max=Math.max(...values,1),n=labels.length,pad=horizontal?110:28,usable=horizontal?w-pad-12:w-40;
+ if(horizontal){const step=h/Math.max(n,1);labels.forEach((label,i)=>{const y=i*step+step/2;ctx.textAlign="right";ctx.fillText(String(label).slice(0,15),pad-8,y+4);ctx.fillStyle="#5273d8";ctx.fillRect(pad,y-step*.28,usable*values[i]/max,step*.56);ctx.fillStyle="#68758c"})}
+ else{const step=usable/Math.max(n,1);labels.forEach((label,i)=>{const bh=(h-48)*values[i]/max,x=30+i*step+step*.18;ctx.fillStyle="#5273d8";ctx.fillRect(x,h-28-bh,step*.64,bh);ctx.fillStyle="#68758c";ctx.textAlign="center";ctx.fillText(String(label).slice(0,10),x+step*.32,h-10)})}
+ charts[id]={destroy:()=>ctx.clearRect(0,0,w,h)}
+}
 function tourismAggregate(rows){
  const map={};rows.forEach(r=>{const key=r["구분"];if(!map[key])map[key]={type:key,count:0,rooms:0};const val=Number(r["서울"]||0)+Number(r["부산"]||0)+Number(r["대구"]||0)+Number(r["인천"]||0)+Number(r["광주"]||0)+Number(r["대전"]||0)+Number(r["울산"]||0)+Number(r["세종"]||0)+Number(r["경기"]||0)+Number(r["강원"]||0)+Number(r["충북"]||0)+Number(r["충남"]||0)+Number(r["전북"]||0)+Number(r["전남"]||0)+Number(r["경북"]||0)+Number(r["경남"]||0)+Number(r["제주"]||0);if(r["분류"]==="업체수")map[key].count+=val;else if(r["분류"]==="객실수")map[key].rooms+=val});return Object.values(map)}
 function initTour(rows){
