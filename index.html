@@ -2,60 +2,89 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>전국 호텔·관광숙박시설 현황 대시보드</title>
+<title>전국 관광숙박·호텔 통합 대시보드</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 <style>
-:root{--bg:#f4f6fb;--card:#fff;--ink:#182238;--muted:#69758b;--blue:#3158c9;--line:#e5e9f2}
+:root{--bg:#f4f6fb;--card:#fff;--ink:#182238;--muted:#68758c;--blue:#3158c9;--line:#e5e9f2;--navy:#17264d}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,"Noto Sans KR",sans-serif}
-header{background:linear-gradient(120deg,#15254f,#3158c9);color:white;padding:34px max(20px,calc((100% - 1180px)/2))}
-header small{opacity:.8;letter-spacing:.12em;font-weight:bold}h1{font-size:clamp(25px,4vw,36px);margin:10px 0}header p{margin:0;color:#dce5ff}
-main{max-width:1180px;margin:25px auto;padding:0 18px 48px}.meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.tag{background:#e7edff;color:#2949a5;padding:7px 11px;border-radius:30px;font-size:12px;font-weight:bold}
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}.card{background:white;border:1px solid var(--line);border-radius:15px;padding:18px;box-shadow:0 4px 16px #1822380a}.klabel{font-size:13px;color:var(--muted)}.kval{font-size:clamp(22px,3vw,30px);font-weight:800;margin:8px 0}.hint{font-size:11px;color:var(--muted)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:15px}.panel h2{font-size:16px;margin:0 0 5px}.sub{font-size:12px;color:var(--muted);margin-bottom:12px}.chart{height:300px;position:relative}
+header{background:linear-gradient(120deg,#142449,#3158c9);color:#fff;padding:34px max(20px,calc((100% - 1240px)/2))}
+header small{letter-spacing:.12em;font-weight:700;opacity:.8}h1{font-size:clamp(25px,4vw,37px);margin:10px 0}header p{margin:0;color:#dce5ff}
+main{max-width:1240px;margin:24px auto;padding:0 18px 50px}.meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px}.tag{background:#e7edff;color:#2949a5;padding:7px 11px;border-radius:30px;font-size:12px;font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}.card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:18px;box-shadow:0 4px 16px #1822380a}.klabel{font-size:13px;color:var(--muted)}.kval{font-size:clamp(22px,3vw,30px);font-weight:800;margin:8px 0}.hint{font-size:11px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:15px}.panel h2,.card h2{font-size:16px;margin:0 0 5px}.sub{font-size:12px;color:var(--muted);margin-bottom:12px}.chart{height:290px;position:relative}
 .note{background:#fff8e8;border:1px solid #f1dfb5;color:#70551b;padding:14px;border-radius:12px;margin:15px 0;font-size:12px;line-height:1.7}
-table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--muted);background:#f8f9fc}td.num,th.num{text-align:right}
-.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:12px}
-footer{font-size:12px;color:var(--muted);line-height:1.8;margin-top:20px;border-top:1px solid var(--line);padding-top:15px}
-@media(max-width:760px){.kpis{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.chart{height:260px}}
-@media(max-width:420px){.kpis{grid-template-columns:1fr 1fr}.card{padding:13px}}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 12px}.tab{border:1px solid #dce2ef;background:#fff;color:#34415b;padding:9px 14px;border-radius:9px;cursor:pointer;font-weight:700}.tab.active{background:var(--navy);color:white;border-color:var(--navy)}
+.filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:9px;margin:14px 0}input,select{width:100%;padding:11px;border:1px solid #dce2ef;border-radius:9px;background:#fff;color:var(--ink);font-size:13px}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:12px;max-height:560px}table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--muted);background:#f8f9fc;position:sticky;top:0}td.num,th.num{text-align:right}
+.pager{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:12px;color:var(--muted)}button{border:1px solid #dce2ef;background:white;border-radius:8px;padding:8px 12px;cursor:pointer}.buttonrow{display:flex;gap:7px}
+footer{font-size:12px;color:var(--muted);line-height:1.8;margin-top:22px;border-top:1px solid var(--line);padding-top:15px}a{color:#3158c9}
+.status{font-size:12px;color:var(--muted);padding:9px 0}
+@media(max-width:760px){.kpis{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.chart{height:260px}.filters{grid-template-columns:1fr}}
+@media(max-width:420px){.card{padding:13px}}
 </style>
 </head>
 <body>
-<header><small>PUBLIC TOURISM DATA · DASHBOARD</small><h1>전국 호텔·관광숙박시설 현황</h1><p>지역별 호텔 공급과 숙박업태별 시설·객실 규모를 살펴보는 데이터 대시보드</p></header>
+<header><small>PUBLIC TOURISM DATA · INTERACTIVE DASHBOARD</small><h1>전국 관광숙박·호텔 통합 현황</h1><p>전국 숙박 공급 규모부터 지역·등급·호텔별 상세 정보까지 한 화면에서 확인합니다.</p></header>
 <main>
-<div class="meta"><span class="tag">호텔 개별 현황 · 2026.06.01</span><span class="tag">관광숙박시설 집계 · 2025.12.31</span><span class="tag">문화체육관광부 자료</span></div>
+<div class="meta"><span class="tag">관광숙박시설 · 2025.12.31 기준</span><span class="tag">등급 인정 호텔 · 2026.06.01 기준</span><span class="tag">문화체육관광부 자료</span></div>
 <section class="kpis">
-<div class="card"><div class="klabel">관광숙박시설 업체 수</div><div class="kval">2,996개</div><div class="hint">2025.12.31 기준</div></div>
-<div class="card"><div class="klabel">관광숙박시설 객실 수</div><div class="kval">226,840실</div><div class="hint">2025.12.31 기준</div></div>
-<div class="card"><div class="klabel">등급 인정 호텔 수</div><div class="kval">863개</div><div class="hint">2026.06.01 기준</div></div>
-<div class="card"><div class="klabel">등급 인정 호텔 객실 수</div><div class="kval">111,556실</div><div class="hint">2026.06.01 기준</div></div>
+<div class="card"><div class="klabel">관광숙박시설 업체 수</div><div class="kval" id="kpiEst">2,996개</div><div class="hint">2025.12.31 · 업태 전체</div></div>
+<div class="card"><div class="klabel">관광숙박시설 객실 수</div><div class="kval" id="kpiRooms">226,840실</div><div class="hint">2025.12.31 · 업태 전체</div></div>
+<div class="card"><div class="klabel">등급 인정 호텔 수</div><div class="kval" id="kpiHotels">863개</div><div class="hint">2026.06.01 · 개별 호텔 목록</div></div>
+<div class="card"><div class="klabel">등급 인정 호텔 객실 수</div><div class="kval" id="kpiHotelRooms">111,556실</div><div class="hint">2026.06.01 · 개별 호텔 목록</div></div>
 </section>
-<div class="note"><b>데이터 해석 유의사항</b><br>관광숙박시설 집계(2025.12.31)와 등급 인정 호텔 목록(2026.06.01)은 기준일과 포함 범위가 다릅니다. 따라서 두 자료의 시설 수·객실 수를 동일 모집단으로 간주하거나 직접 증감 비교하지 않습니다. 제공된 CSV에는 개·폐업 이력이나 영업기간이 포함되어 있지 않아 폐업률을 계산할 수 없습니다.</div>
+<div class="note"><b>자료 해석 시 주의</b><br>관광숙박시설 집계(2025.12.31)와 등급 인정 호텔 목록(2026.06.01)은 기준일과 포함 범위가 다릅니다. 두 수치를 동일 모집단으로 간주하거나 직접 증감 비교하지 않습니다. 제공된 자료에는 전체 숙박업의 개·폐업 이력이 없으므로 이 자료만으로 폐업률·생존율을 계산할 수 없습니다.</div>
 <section class="grid">
-<div class="card panel"><h2>업태별 업체 수</h2><div class="sub">관광숙박시설 집계 · 2025.12.31</div><div class="chart"><canvas id="types"></canvas></div></div>
-<div class="card panel"><h2>업태별 객실 수</h2><div class="sub">관광숙박시설 집계 · 2025.12.31</div><div class="chart"><canvas id="rooms"></canvas></div></div>
-<div class="card panel"><h2>지역별 등급 인정 호텔 수</h2><div class="sub">호텔 개별 현황 · 2026.06.01</div><div class="chart"><canvas id="regions"></canvas></div></div>
-<div class="card panel"><h2>지역별 등급 인정 호텔 객실 수</h2><div class="sub">호텔 개별 현황 · 2026.06.01</div><div class="chart"><canvas id="regionRooms"></canvas></div></div>
+<div class="card panel"><h2>관광숙박시설 업태별 업체 수</h2><div class="sub">관광숙박시설 현황 · 2025.12.31</div><div class="chart"><canvas id="typeCountChart"></canvas></div></div>
+<div class="card panel"><h2>관광숙박시설 업태별 객실 수</h2><div class="sub">관광숙박시설 현황 · 2025.12.31</div><div class="chart"><canvas id="typeRoomChart"></canvas></div></div>
+<div class="card panel"><h2>지역별 등급 인정 호텔 수</h2><div class="sub">호텔 개별 목록을 지역별로 재집계 · 2026.06.01</div><div class="chart"><canvas id="regionChart"></canvas></div></div>
+<div class="card panel"><h2>등급별 호텔 수</h2><div class="sub">호텔 개별 목록 기준 · 2026.06.01</div><div class="chart"><canvas id="gradeChart"></canvas></div></div>
 </section>
-<section class="card" style="margin-top:15px"><h2>업태별 숙박 공급 현황</h2><div class="sub">업체 수와 객실 수는 별도 단위로 표시</div><div class="tablewrap"><table><thead><tr><th>숙박업 구분</th><th class="num">업체 수</th><th class="num">객실 수</th><th class="num">객실 비중</th></tr></thead><tbody id="typeRows"></tbody></table></div></section>
-<section class="card" style="margin-top:15px"><h2>지역별 호텔 현황</h2><div class="sub">등급 인정 호텔 기준 · 호텔 수 내림차순</div><div class="tablewrap"><table><thead><tr><th>지역</th><th class="num">호텔 수</th><th class="num">객실 수</th><th class="num">평균 객실 수</th></tr></thead><tbody id="regionRows"></tbody></table></div></section>
-<footer><b>출처</b><br>문화체육관광부, 「전국 관광숙박시설 현황」(2025.12.31 기준), 「전국호텔현황」(2026.06.01 기준).<br>본 페이지는 저장소 README에 정리된 통계 수치를 시각화했습니다. 원본 CSV의 전체 개별 레코드가 저장소에 포함되어 있지 않아 호텔 개별 검색 기능은 제공하지 않습니다.<br><br>참고: DB프렌드 숙박업 인허가·폐업 통계, 한국관광 데이터랩, 공공데이터포털. 폐업 관련 참고 지표는 별도 원자료 확인 전까지 본 대시보드의 계산값으로 사용하지 않습니다.</footer>
+<div class="tabs"><button class="tab active" data-tab="hotel">호텔 개별 목록</button><button class="tab" data-tab="supply">관광숙박시설 업태별 집계</button><button class="tab" data-tab="region">관광숙박시설 지역별 집계</button></div>
+<section class="card" id="hotelSection"><h2>호텔 상세 검색</h2><div class="sub">호텔명·주소·지역 검색 및 등급·지역 필터 · 자료 기준일 2026.06.01</div>
+<div class="filters"><input id="searchInput" placeholder="호텔명, 주소, 전화번호 검색"><select id="regionFilter"><option value="">전체 지역</option></select><select id="gradeFilter"><option value="">전체 등급</option></select></div>
+<div class="status" id="hotelStatus">원본 CSV를 불러오는 중입니다.</div>
+<div class="tablewrap"><table><thead><tr><th>호텔명</th><th>지역</th><th>호텔업 구분</th><th>등급</th><th class="num">객실 수</th><th>등급 결정일</th><th>홈페이지</th></tr></thead><tbody id="hotelRows"></tbody></table></div>
+<div class="pager"><span id="pageInfo"></span><div class="buttonrow"><button id="prevPage">이전</button><button id="nextPage">다음</button></div></div></section>
+<section class="card" id="supplySection" hidden><h2>업태별 관광숙박시설 공급 현황</h2><div class="sub">업체 수와 객실 수는 별도 단위로 집계 · 2025.12.31</div><div class="tablewrap"><table><thead><tr><th>업태</th><th class="num">업체 수</th><th class="num">객실 수</th><th class="num">객실 비중</th></tr></thead><tbody id="supplyRows"></tbody></table></div></section>
+<section class="card" id="regionSection" hidden><h2>지역별 관광숙박시설 공급 현황</h2><div class="sub">업태 전체 합산 · 2025.12.31</div><div class="tablewrap"><table><thead><tr><th>지역</th><th class="num">업체 수</th><th class="num">객실 수</th></tr></thead><tbody id="tourRegionRows"></tbody></table></div></section>
+<footer><b>데이터 출처</b><br>문화체육관광부, 「전국 관광숙박시설 현황」(2025.12.31 기준), 「전국호텔현황」(2026.06.01 기준). 원본 CSV를 저장소에서 직접 읽어 차트와 검색 결과를 구성합니다.<br>
+<a href="./문화체육관광부_전국 관광숙박시설 현황_20251231.csv">관광숙박시설 원본 CSV</a> · <a href="./문화체육관광부_전국호텔현황_20260601%20(2).csv">호텔 현황 원본 CSV</a><br>
+본 대시보드는 현황 데이터 시각화이며, 창업·폐업 이력 자료가 추가되기 전에는 폐업률을 계산하지 않습니다. 자료 기준일 및 범위를 확인한 뒤 활용하세요.</footer>
 </main>
 <script>
-const types=[
-["관광호텔업",1114,142075],["휴양 콘도미니엄업",250,50318],["호스텔업",1406,19136],["가족호텔업",153,13577],["소형호텔업",60,1453],["한국전통호텔업",11,201],["의료관광호텔업",2,80],["수상관광호텔업",0,0]
-];
-const regions=[
-["서울",291,48960],["경기",107,12279],["부산",82,10762],["인천",67,8952],["경남",64,4802],["강원",50,5528],["전남",44,3669],["경북",40,3828],["전북",29,3454],["대구",25,2327],["울산",16,2126],["충북",15,1314],["대전",13,1400],["충남",13,1355],["광주",5,488],["세종",2,312]
-];
-const n=v=>Number(v).toLocaleString("ko-KR");
-const opts={responsive:true,maintainAspectRatio:false,indexAxis:"y",plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,grid:{color:"#edf0f5"}},y:{grid:{display:false}}}};
-function makeChart(id,labels,values){new Chart(document.getElementById(id),{type:"bar",data:{labels,datasets:[{data:values,backgroundColor:"#5273d8",borderRadius:5}]},options:opts})}
-makeChart("types",types.map(x=>x[0]),types.map(x=>x[1]));
-makeChart("rooms",types.map(x=>x[0]),types.map(x=>x[2]));
-makeChart("regions",regions.map(x=>x[0]),regions.map(x=>x[1]));
-makeChart("regionRooms",regions.map(x=>x[0]),regions.map(x=>x[2]));
-document.getElementById("typeRows").innerHTML=types.map(x=>'<tr><td>'+x[0]+'</td><td class="num">'+n(x[1])+'</td><td class="num">'+n(x[2])+'</td><td class="num">'+(x[2]/226840*100).toFixed(1)+'%</td></tr>').join("");
-document.getElementById("regionRows").innerHTML=regions.map(x=>'<tr><td>'+x[0]+'</td><td class="num">'+n(x[1])+'</td><td class="num">'+n(x[2])+'</td><td class="num">'+(x[2]/x[1]).toFixed(1)+'</td></tr>').join("");
+const FILES={tour:"문화체육관광부_전국 관광숙박시설 현황_20251231.csv",hotel:"문화체육관광부_전국호텔현황_20260601 (2).csv"};
+const fmt=n=>Number(n||0).toLocaleString("ko-KR");
+const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let hotels=[],tourRows=[],filtered=[],page=1,pageSize=25,charts={};
+function parseCSV(name){return fetch("./"+encodeURIComponent(name)).then(r=>{if(!r.ok)throw Error("CSV 파일을 불러오지 못했습니다: "+name);return r.text()}).then(t=>Papa.parse(t,{header:true,skipEmptyLines:true,dynamicTyping:false}).data)}
+function makeChart(id,type,labels,values,horizontal=false){if(charts[id])charts[id].destroy();charts[id]=new Chart(document.getElementById(id),{type,data:{labels,datasets:[{data:values,backgroundColor:"#5273d8",borderRadius:5,borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:horizontal?"y":"x",plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,grid:{color:"#edf0f5"}},y:{beginAtZero:true,grid:{display:horizontal?false:true}}}}})}
+function tourismAggregate(rows){
+ const map={};rows.forEach(r=>{const key=r["구분"];if(!map[key])map[key]={type:key,count:0,rooms:0};const val=Number(r["서울"]||0)+Number(r["부산"]||0)+Number(r["대구"]||0)+Number(r["인천"]||0)+Number(r["광주"]||0)+Number(r["대전"]||0)+Number(r["울산"]||0)+Number(r["세종"]||0)+Number(r["경기"]||0)+Number(r["강원"]||0)+Number(r["충북"]||0)+Number(r["충남"]||0)+Number(r["전북"]||0)+Number(r["전남"]||0)+Number(r["경북"]||0)+Number(r["경남"]||0)+Number(r["제주"]||0);if(r["분류"]==="업체수")map[key].count+=val;else if(r["분류"]==="객실수")map[key].rooms+=val});return Object.values(map)}
+function initTour(rows){
+ tourRows=rows;const ag=tourismAggregate(rows),regionNames=["서울","부산","대구","인천","광주","대전","울산","세종","경기","강원","충북","충남","전북","전남","경북","경남","제주"];
+ const regions=regionNames.map(region=>({region,count:rows.filter(r=>r["분류"]==="업체수").reduce((a,r)=>a+Number(r[region]||0),0),rooms:rows.filter(r=>r["분류"]==="객실수").reduce((a,r)=>a+Number(r[region]||0),0)}));
+ const totalCount=ag.reduce((a,x)=>a+x.count,0),totalRooms=ag.reduce((a,x)=>a+x.rooms,0);
+ document.getElementById("kpiEst").textContent=fmt(totalCount)+"개";document.getElementById("kpiRooms").textContent=fmt(totalRooms)+"실";
+ makeChart("typeCountChart","bar",ag.map(x=>x.type),ag.map(x=>x.count),true);makeChart("typeRoomChart","bar",ag.map(x=>x.type),ag.map(x=>x.rooms),true);
+ document.getElementById("supplyRows").innerHTML=ag.sort((a,b)=>b.count-a.count).map(x=>'<tr><td>'+safe(x.type)+'</td><td class="num">'+fmt(x.count)+'</td><td class="num">'+fmt(x.rooms)+'</td><td class="num">'+(totalRooms?((x.rooms/totalRooms)*100).toFixed(1):"0.0")+'%</td></tr>').join("");
+ document.getElementById("tourRegionRows").innerHTML=regions.sort((a,b)=>b.count-a.count).map(x=>'<tr><td>'+safe(x.region)+'</td><td class="num">'+fmt(x.count)+'</td><td class="num">'+fmt(x.rooms)+'</td></tr>').join("");
+}
+function initHotels(rows){
+ hotels=rows.map(r=>({...r,객실수:Number(r["객실수"]||0)}));document.getElementById("kpiHotels").textContent=fmt(hotels.length)+"개";document.getElementById("kpiHotelRooms").textContent=fmt(hotels.reduce((a,x)=>a+x.객실수,0))+"실";
+ const regions=[...new Set(hotels.map(x=>x["지역"]).filter(Boolean))].sort();const grades=[...new Set(hotels.map(x=>x["결정 등급"]).filter(Boolean))].sort((a,b)=>b.localeCompare(a,"ko"));
+ regions.forEach(x=>document.getElementById("regionFilter").add(new Option(x,x)));grades.forEach(x=>document.getElementById("gradeFilter").add(new Option(x,x)));
+ const rc=regions.map(region=>hotels.filter(x=>x["지역"]===region).length).sort((a,b)=>b-a);const rn=regions.map(region=>({name:region,count:hotels.filter(x=>x["지역"]===region).length})).sort((a,b)=>b.count-a.count);
+ const gn=grades.map(g=>hotels.filter(x=>x["결정 등급"]===g).length);
+ makeChart("regionChart","bar",rn.map(x=>x.name),rn.map(x=>x.count),true);makeChart("gradeChart","bar",grades,gn,false);
+ applyFilters();
+}
+function applyFilters(){const q=document.getElementById("searchInput").value.trim().toLowerCase(),r=document.getElementById("regionFilter").value,g=document.getElementById("gradeFilter").value;
+ filtered=hotels.filter(x=>(!r||x["지역"]===r)&&(!g||x["결정 등급"]===g)&&(!q||[x["호텔명"],x["주소"],x["전화번호"],x["호텔업 구분"]].some(v=>String(v||"").toLowerCase().includes(q))));page=1;renderHotels()}
+function renderHotels(){const start=(page-1)*pageSize,items=filtered.slice(start,start+pageSize);document.getElementById("hotelRows").innerHTML=items.map(x=>'<tr><td>'+safe(x["호텔명"])+'</td><td>'+safe(x["지역"])+'</td><td>'+safe(x["호텔업 구분"])+'</td><td>'+safe(x["결정 등급"])+'</td><td class="num">'+fmt(x.객실수)+'</td><td>'+safe(x["등급 결정일"])+'</td><td>'+(x["홈페이지"]&&/^https?:\/\//i.test(x["홈페이지"])?'<a href="'+safe(x["홈페이지"])+'" target="_blank" rel="noopener">방문</a>':"-")+'</td></tr>').join("")||'<tr><td colspan="7">검색 결과가 없습니다.</td></tr>';document.getElementById("hotelStatus").textContent="전체 "+fmt(hotels.length)+"개 중 "+fmt(filtered.length)+"개 표시";document.getElementById("pageInfo").textContent=filtered.length?fmt(start+1)+"–"+fmt(Math.min(start+pageSize,filtered.length))+" / "+fmt(filtered.length):"0개";document.getElementById("prevPage").disabled=page<=1;document.getElementById("nextPage").disabled=page*pageSize>=filtered.length}
+document.getElementById("searchInput").addEventListener("input",applyFilters);document.getElementById("regionFilter").addEventListener("change",applyFilters);document.getElementById("gradeFilter").addEventListener("change",applyFilters);document.getElementById("prevPage").onclick=()=>{if(page>1){page--;renderHotels()}};document.getElementById("nextPage").onclick=()=>{if(page*pageSize<filtered.length){page++;renderHotels()}};
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));["hotel","supply","region"].forEach(k=>document.getElementById(k+"Section").hidden=k!==b.dataset.tab)}));
+Promise.all([parseCSV(FILES.tour),parseCSV(FILES.hotel)]).then(([t,h])=>{initTour(t);initHotels(h)}).catch(e=>{document.getElementById("hotelStatus").textContent="데이터 로드 오류: "+e.message;console.error(e)});
 </script>
 </body></html>
