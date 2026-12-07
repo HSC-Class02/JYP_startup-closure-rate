@@ -61,9 +61,9 @@ const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"
 let hotels=[],tourRows=[],filtered=[],page=1,pageSize=25,charts={};
 function parseCSVText(text){
  const rows=[];let row=[],field="",quoted=false;
- for(let i=0;i<text.length;i++){const c=text[i];if(quoted){if(c==='"'&&text[i+1]==='"'){field+='"';i++}else if(c==='"')quoted=false;else field+=c}else if(c==='"'){quoted=true}else if(c===","){row.push(field);field=""}else if(c==="\\n"||c==="\\r"){if(c==="\\r"&&text[i+1]==="\\n")i++;row.push(field);if(row.some(v=>v.trim()!==""))rows.push(row);row=[];field=""}else field+=c}
+ for(let i=0;i<text.length;i++){const c=text[i];if(quoted){if(c==='"'&&text[i+1]==='"'){field+='"';i++}else if(c==='"')quoted=false;else field+=c}else if(c==='"'){quoted=true}else if(c===","){row.push(field);field=""}else if(c==="\n"||c==="\r"){if(c==="\r"&&text[i+1]==="\n")i++;row.push(field);if(row.some(v=>v.trim()!==""))rows.push(row);row=[];field=""}else field+=c}
  row.push(field);if(row.some(v=>v.trim()!==""))rows.push(row);if(!rows.length)throw Error("CSV 파일이 비어 있습니다.");
- const headers=rows.shift().map((v,i)=>i===0?v.replace(/^\\uFEFF/,"").trim():v.trim());
+ const headers=rows.shift().map((v,i)=>i===0?v.replace(/^\uFEFF/,"").trim():v.trim());
  return rows.map(values=>Object.fromEntries(headers.map((h,i)=>[h,(values[i]??"").trim()])));
 }
 function parseCSV(name){
@@ -75,7 +75,7 @@ function parseCSV(name){
   .then(text=>{
    // PapaParse 없이 CSV의 따옴표, 쉼표, 줄바꿈을 직접 처리합니다.
    const rows=[]; let row=[], field="", quoted=false;
-   text=text.replace(/^\\uFEFF/,"");
+   text=text.replace(/^\uFEFF/,"");
    for(let i=0;i<text.length;i++){
     const ch=text[i];
     if(ch==='"'){
@@ -84,7 +84,7 @@ function parseCSV(name){
     } else if(ch==="," && !quoted){
      row.push(field);field="";
     } else if((ch==="\\n" || ch==="\\r") && !quoted){
-     if(ch==="\\r" && text[i+1]==="\\n") i++;
+     if(ch==="\\r" && text[i+1]==="\n") i++;
      row.push(field);field="";
      if(row.some(value=>value.trim()!=="")) rows.push(row);
      row=[];
