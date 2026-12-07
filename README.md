@@ -1,4 +1,4 @@
-
+https://hsc-class02.github.io/JYP_startup-closure-rate/?utm_source=chatgpt.com
 
 ## 대시보드 기능
 
