@@ -1,11 +1,4 @@
-# 전국 관광숙박·호텔 통합 대시보드
 
-GitHub Pages에서 전국 관광숙박시설 공급 규모와 등급 인정 호텔 개별 정보를 한 화면에서 확인하는 프로젝트입니다.
-
-## 대시보드
-
-- 공개 페이지(배포 후): https://hsc-class02.github.io/JYP_startup-closure-rate/
-- 저장소: https://github.com/HSC-Class02/JYP_startup-closure-rate
 
 ## 대시보드 기능
 
