@@ -28,11 +28,12 @@ footer{font-size:12px;color:var(--muted);line-height:1.8;margin-top:22px;border-
 <header><small>PUBLIC TOURISM DATA · INTERACTIVE DASHBOARD</small><h1>전국 관광숙박·호텔 통합 현황</h1><p>전국 숙박 공급 규모부터 지역·등급·호텔별 상세 정보까지 한 화면에서 확인합니다.</p></header>
 <main>
 <div class="meta"><span class="tag">관광숙박시설 · 2025.12.31 기준</span><span class="tag">등급 인정 호텔 · 2026.06.01 기준</span><span class="tag">문화체육관광부 자료</span></div>
+<div id="dataLoadStatus" class="status" role="status" aria-live="polite">원본 CSV 2종을 불러오는 중입니다.</div>
 <section class="kpis">
-<div class="card"><div class="klabel">관광숙박시설 업체 수</div><div class="kval" id="kpiEst">2,996개</div><div class="hint">2025.12.31 · 업태 전체</div></div>
-<div class="card"><div class="klabel">관광숙박시설 객실 수</div><div class="kval" id="kpiRooms">226,840실</div><div class="hint">2025.12.31 · 업태 전체</div></div>
-<div class="card"><div class="klabel">등급 인정 호텔 수</div><div class="kval" id="kpiHotels">863개</div><div class="hint">2026.06.01 · 개별 호텔 목록</div></div>
-<div class="card"><div class="klabel">등급 인정 호텔 객실 수</div><div class="kval" id="kpiHotelRooms">111,556실</div><div class="hint">2026.06.01 · 개별 호텔 목록</div></div>
+<div class="card"><div class="klabel">관광숙박시설 업체 수</div><div class="kval" id="kpiEst">불러오는 중</div><div class="hint">2025.12.31 · 업태 전체</div></div>
+<div class="card"><div class="klabel">관광숙박시설 객실 수</div><div class="kval" id="kpiRooms">불러오는 중</div><div class="hint">2025.12.31 · 업태 전체</div></div>
+<div class="card"><div class="klabel">등급 인정 호텔 수</div><div class="kval" id="kpiHotels">불러오는 중</div><div class="hint">2026.06.01 · 개별 호텔 목록</div></div>
+<div class="card"><div class="klabel">등급 인정 호텔 객실 수</div><div class="kval" id="kpiHotelRooms">불러오는 중</div><div class="hint">2026.06.01 · 개별 호텔 목록</div></div>
 </section>
 <div class="note"><b>자료 해석 시 주의</b><br>관광숙박시설 집계(2025.12.31)와 등급 인정 호텔 목록(2026.06.01)은 기준일과 포함 범위가 다릅니다. 두 수치를 동일 모집단으로 간주하거나 직접 증감 비교하지 않습니다. 제공된 자료에는 전체 숙박업의 개·폐업 이력이 없으므로 이 자료만으로 폐업률·생존율을 계산할 수 없습니다.</div>
 <section class="grid">
@@ -58,7 +59,7 @@ const FILES={tour:"문화체육관광부_전국 관광숙박시설 현황_202512
 const fmt=n=>Number(n||0).toLocaleString("ko-KR");
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let hotels=[],tourRows=[],filtered=[],page=1,pageSize=25,charts={};
-function parseCSV(name){return fetch("./"+encodeURIComponent(name)).then(r=>{if(!r.ok)throw Error("CSV 파일을 불러오지 못했습니다: "+name);return r.text()}).then(t=>Papa.parse(t,{header:true,skipEmptyLines:true,dynamicTyping:false}).data)}
+function parseCSV(name){return fetch("./"+encodeURIComponent(name),{cache:"no-cache"}).then(r=>{if(!r.ok)throw Error("CSV 파일을 불러오지 못했습니다: "+name+" (HTTP "+r.status+")");return r.text()}).then(t=>{const parsed=Papa.parse(t,{header:true,skipEmptyLines:true,dynamicTyping:false});if(parsed.errors.length)throw Error(name+" CSV 형식 오류: "+parsed.errors[0].message);if(!parsed.data.length)throw Error(name+" 파일에 데이터가 없습니다.");return parsed.data})}
 function makeChart(id,type,labels,values,horizontal=false){if(charts[id])charts[id].destroy();charts[id]=new Chart(document.getElementById(id),{type,data:{labels,datasets:[{data:values,backgroundColor:"#5273d8",borderRadius:5,borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:horizontal?"y":"x",plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,grid:{color:"#edf0f5"}},y:{beginAtZero:true,grid:{display:horizontal?false:true}}}}})}
 function tourismAggregate(rows){
  const map={};rows.forEach(r=>{const key=r["구분"];if(!map[key])map[key]={type:key,count:0,rooms:0};const val=Number(r["서울"]||0)+Number(r["부산"]||0)+Number(r["대구"]||0)+Number(r["인천"]||0)+Number(r["광주"]||0)+Number(r["대전"]||0)+Number(r["울산"]||0)+Number(r["세종"]||0)+Number(r["경기"]||0)+Number(r["강원"]||0)+Number(r["충북"]||0)+Number(r["충남"]||0)+Number(r["전북"]||0)+Number(r["전남"]||0)+Number(r["경북"]||0)+Number(r["경남"]||0)+Number(r["제주"]||0);if(r["분류"]==="업체수")map[key].count+=val;else if(r["분류"]==="객실수")map[key].rooms+=val});return Object.values(map)}
@@ -85,6 +86,6 @@ function applyFilters(){const q=document.getElementById("searchInput").value.tri
 function renderHotels(){const start=(page-1)*pageSize,items=filtered.slice(start,start+pageSize);document.getElementById("hotelRows").innerHTML=items.map(x=>'<tr><td>'+safe(x["호텔명"])+'</td><td>'+safe(x["지역"])+'</td><td>'+safe(x["호텔업 구분"])+'</td><td>'+safe(x["결정 등급"])+'</td><td class="num">'+fmt(x.객실수)+'</td><td>'+safe(x["등급 결정일"])+'</td><td>'+(x["홈페이지"]&&/^https?:\/\//i.test(x["홈페이지"])?'<a href="'+safe(x["홈페이지"])+'" target="_blank" rel="noopener">방문</a>':"-")+'</td></tr>').join("")||'<tr><td colspan="7">검색 결과가 없습니다.</td></tr>';document.getElementById("hotelStatus").textContent="전체 "+fmt(hotels.length)+"개 중 "+fmt(filtered.length)+"개 표시";document.getElementById("pageInfo").textContent=filtered.length?fmt(start+1)+"–"+fmt(Math.min(start+pageSize,filtered.length))+" / "+fmt(filtered.length):"0개";document.getElementById("prevPage").disabled=page<=1;document.getElementById("nextPage").disabled=page*pageSize>=filtered.length}
 document.getElementById("searchInput").addEventListener("input",applyFilters);document.getElementById("regionFilter").addEventListener("change",applyFilters);document.getElementById("gradeFilter").addEventListener("change",applyFilters);document.getElementById("prevPage").onclick=()=>{if(page>1){page--;renderHotels()}};document.getElementById("nextPage").onclick=()=>{if(page*pageSize<filtered.length){page++;renderHotels()}};
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));["hotel","supply","region"].forEach(k=>document.getElementById(k+"Section").hidden=k!==b.dataset.tab)}));
-Promise.all([parseCSV(FILES.tour),parseCSV(FILES.hotel)]).then(([t,h])=>{initTour(t);initHotels(h)}).catch(e=>{document.getElementById("hotelStatus").textContent="데이터 로드 오류: "+e.message;console.error(e)});
+Promise.all([parseCSV(FILES.tour),parseCSV(FILES.hotel)]).then(([t,h])=>{initTour(t);initHotels(h);document.getElementById("dataLoadStatus").textContent="데이터 로드 완료 · 관광숙박시설 "+fmt(t.length)+"행 · 호텔 "+fmt(h.length)+"개 · 두 원본 CSV를 기준으로 차트와 표를 구성했습니다."}).catch(e=>{document.getElementById("dataLoadStatus").textContent="데이터 로드 오류: "+e.message;document.getElementById("hotelStatus").textContent="데이터 로드 오류: "+e.message;["kpiEst","kpiRooms","kpiHotels","kpiHotelRooms"].forEach(id=>document.getElementById(id).textContent="확인 필요");console.error(e)});
 </script>
 </body></html>
