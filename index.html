@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>전국 관광숙박·호텔 통합 대시보드</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<!-- CSV는 내장 파서로 읽으므로 PapaParse 외부 의존성을 제거했습니다. -->
 <style>
 :root{--bg:#f4f6fb;--card:#fff;--ink:#182238;--muted:#68758c;--blue:#3158c9;--line:#e5e9f2;--navy:#17264d}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,"Noto Sans KR",sans-serif}
@@ -66,16 +66,46 @@ function parseCSVText(text){
  const headers=rows.shift().map((v,i)=>i===0?v.replace(/^\\uFEFF/,"").trim():v.trim());
  return rows.map(values=>Object.fromEntries(headers.map((h,i)=>[h,(values[i]??"").trim()])));
 }
-function parseCSV(name){return fetch("./"+encodeURIComponent(name),{cache:"no-cache"}).then(r=>{if(!r.ok)throw Error("CSV 파일을 불러오지 못했습니다: "+name+" (HTTP "+r.status+")");return r.text()}).then(t=>{const data=parseCSVText(t);if(!data.length)throw Error(name+" 파일에 데이터가 없습니다.");return data})}
+function parseCSV(name){
+ return fetch("./"+encodeURIComponent(name)+"?v=20261207",{cache:"no-store"})
+  .then(response=>{
+   if(!response.ok) throw new Error(name+" 파일 로딩 실패 (HTTP "+response.status+")");
+   return response.text();
+  })
+  .then(text=>{
+   // PapaParse 없이 CSV의 따옴표, 쉼표, 줄바꿈을 직접 처리합니다.
+   const rows=[]; let row=[], field="", quoted=false;
+   text=text.replace(/^\\uFEFF/,"");
+   for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(ch==='"'){
+     if(quoted && text[i+1]==='"'){field+='"';i++;}
+     else quoted=!quoted;
+    } else if(ch==="," && !quoted){
+     row.push(field);field="";
+    } else if((ch==="\\n" || ch==="\\r") && !quoted){
+     if(ch==="\\r" && text[i+1]==="\\n") i++;
+     row.push(field);field="";
+     if(row.some(value=>value.trim()!=="")) rows.push(row);
+     row=[];
+    } else field+=ch;
+   }
+   if(field.length || row.length){row.push(field);if(row.some(value=>value.trim()!==""))rows.push(row);}
+   if(rows.length<2) throw new Error(name+" 파일에 데이터가 없습니다.");
+   const headers=rows.shift().map(value=>value.trim());
+   return rows.map(values=>Object.fromEntries(headers.map((header,index)=>[header,(values[index]??"").trim()])));
+  });
+}
 function makeChart(id,type,labels,values,horizontal=false){
- if(charts[id])charts[id].destroy();
  const canvas=document.getElementById(id);
- if(typeof Chart!=="undefined"){charts[id]=new Chart(canvas,{type,data:{labels,datasets:[{data:values,backgroundColor:"#5273d8",borderRadius:5,borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:horizontal?"y":"x",plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,grid:{color:"#edf0f5"}},y:{beginAtZero:true,grid:{display:horizontal?false:true}}}}});return}
- const box=canvas.parentElement,ctx=canvas.getContext("2d"),w=box.clientWidth,h=box.clientHeight,dpr=window.devicePixelRatio||1;canvas.width=w*dpr;canvas.height=h*dpr;canvas.style.width=w+"px";canvas.style.height=h+"px";ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);ctx.font="11px Arial";ctx.fillStyle="#68758c";
- const max=Math.max(...values,1),n=labels.length,pad=horizontal?110:28,usable=horizontal?w-pad-12:w-40;
- if(horizontal){const step=h/Math.max(n,1);labels.forEach((label,i)=>{const y=i*step+step/2;ctx.textAlign="right";ctx.fillText(String(label).slice(0,15),pad-8,y+4);ctx.fillStyle="#5273d8";ctx.fillRect(pad,y-step*.28,usable*values[i]/max,step*.56);ctx.fillStyle="#68758c"})}
- else{const step=usable/Math.max(n,1);labels.forEach((label,i)=>{const bh=(h-48)*values[i]/max,x=30+i*step+step*.18;ctx.fillStyle="#5273d8";ctx.fillRect(x,h-28-bh,step*.64,bh);ctx.fillStyle="#68758c";ctx.textAlign="center";ctx.fillText(String(label).slice(0,10),x+step*.32,h-10)})}
- charts[id]={destroy:()=>ctx.clearRect(0,0,w,h)}
+ if(!canvas) return;
+ if(typeof Chart==="undefined"){
+  console.warn("Chart.js를 불러오지 못해 그래프를 생략합니다. 표와 요약 데이터는 계속 표시됩니다.");
+  canvas.parentElement.innerHTML='<div class="status">그래프 라이브러리를 불러오지 못했습니다. 표와 요약 데이터는 정상적으로 이용할 수 있습니다.</div>';
+  return;
+ }
+ if(charts[id]) charts[id].destroy();
+ charts[id]=new Chart(canvas,{type,data:{labels,datasets:[{data:values,backgroundColor:"#5273d8",borderRadius:5,borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:horizontal?"y":"x",plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,grid:{color:"#edf0f5"}},y:{beginAtZero:true,grid:{display:horizontal?false:true}}}}});
 }
 function tourismAggregate(rows){
  const map={};rows.forEach(r=>{const key=r["구분"];if(!map[key])map[key]={type:key,count:0,rooms:0};const val=Number(r["서울"]||0)+Number(r["부산"]||0)+Number(r["대구"]||0)+Number(r["인천"]||0)+Number(r["광주"]||0)+Number(r["대전"]||0)+Number(r["울산"]||0)+Number(r["세종"]||0)+Number(r["경기"]||0)+Number(r["강원"]||0)+Number(r["충북"]||0)+Number(r["충남"]||0)+Number(r["전북"]||0)+Number(r["전남"]||0)+Number(r["경북"]||0)+Number(r["경남"]||0)+Number(r["제주"]||0);if(r["분류"]==="업체수")map[key].count+=val;else if(r["분류"]==="객실수")map[key].rooms+=val});return Object.values(map)}
