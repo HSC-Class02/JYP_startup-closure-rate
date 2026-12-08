@@ -29,11 +29,10 @@ https://hsc-class02.github.io/JYP_startup-closure-rate/?utm_source=chatgpt.com
 
 ## GitHub Pages 공개 설정
 
-1. 저장소의 **Settings** 메뉴로 이동합니다.
-2. 왼쪽 메뉴에서 **Pages**를 선택합니다.
-3. **Build and deployment**에서 **Deploy from a branch**를 선택합니다.
-4. Branch는 **main**, Folder는 **/(root)**로 설정하고 **Save**를 누릅니다.
-5. 배포가 완료되면 Pages 화면의 **Visit site**를 눌러 접속을 확인합니다.
+- 저장소 **Settings → Pages → Build and deployment**에서 **GitHub Actions**를 선택합니다.
+- `main` 브랜치의 대시보드 HTML, 원본 CSV 또는 배포 워크플로가 변경되면 자동으로 배포합니다.
+- 수동 배포는 **Actions → Deploy tourism dashboard → Run workflow**에서 `main` 브랜치를 선택합니다.
+- 실행 결과의 **Verify public HTML and CSVs** 단계에서 공개 주소의 HTML과 CSV가 배포 대상 파일과 일치하는지 확인합니다.
 
 ## API 키 / 자동 업데이트
 
