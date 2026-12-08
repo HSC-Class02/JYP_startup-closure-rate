@@ -1,5 +1,8 @@
 https://hsc-class02.github.io/JYP_startup-closure-rate/?utm_source=chatgpt.com
 
+<<수정대시보드>>
+https://hsc-class02.github.io/JYP_startup-closure-rate/?revision=8ed7379
+
 ## 대시보드 기능
 
 - 핵심 KPI: 관광숙박시설 업체 수·객실 수, 등급 인정 호텔 수·객실 수
