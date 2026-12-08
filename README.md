@@ -4,6 +4,7 @@ https://hsc-class02.github.io/JYP_startup-closure-rate/?utm_source=chatgpt.com
 
 - 핵심 KPI: 관광숙박시설 업체 수·객실 수, 등급 인정 호텔 수·객실 수
 - 관광숙박시설 업태별 업체 수 및 객실 수 차트
+- 업체·객실 비중과 호텔 지역·등급 분포를 설명하는 요약
 - 관광숙박시설 지역별 업체 수 및 객실 수 집계표
 - 등급 인정 호텔 지역별·등급별 차트
 - 호텔 개별 목록: 호텔명·주소·전화번호 검색, 지역·등급 필터
@@ -17,7 +18,7 @@ https://hsc-class02.github.io/JYP_startup-closure-rate/?utm_source=chatgpt.com
 | 문화체육관광부 전국 관광숙박시설 현황 | 2025-12-31 | 업태·등급·지역별 업체 수 및 객실 수 |
 | 문화체육관광부 전국호텔현황 | 2026-06-01 | 등급 인정 호텔 개별 목록 |
 
-원본 데이터는 저장소 최상위 경로의 CSV 파일입니다. 대시보드는 해당 CSV를 브라우저에서 읽어 차트와 검색 테이블을 생성합니다.
+원본 데이터는 저장소 최상위 경로의 CSV 파일입니다. 대시보드는 브라우저에서 원본 CSV를 읽어 통계, 차트와 검색표를 생성합니다. 원본의 한국어 인코딩(CP949)과 UTF-8 CSV를 지원합니다.
 
 ## 데이터 해석 시 주의사항
 
@@ -36,7 +37,6 @@ https://hsc-class02.github.io/JYP_startup-closure-rate/?utm_source=chatgpt.com
 
 ## API 키 / 자동 업데이트
 
-현재 대시보드는 저장소에 등록된 CSV를 읽어 표시하므로 API 키가 필요하지 않습니다. CSV 파일을 교체해 커밋하면 대시보드는 새 파일을 읽습니다.
+현재 데이터는 저장소에 등록된 CSV 스냅샷입니다. CSV 파일을 교체하고 GitHub Pages에 새 버전을 배포하면 대시보드에 반영됩니다. 이 방식에는 API 키가 필요하지 않습니다.
 
 공공데이터포털 API를 이용한 자동 수집·갱신을 추가하려면, 실제 사용할 데이터셋의 Open API 신청 및 승인 후 발급되는 **일반 인증키(Service Key)**가 필요할 수 있습니다. 키 종류와 API 명세는 데이터셋별로 다르므로, 데이터셋의 API 상세 페이지를 확인한 뒤 확정해야 합니다. 키는 채팅이나 코드에 직접 넣지 말고 저장소의 **Settings → Secrets and variables → Actions → New repository secret**에 등록합니다. 등록할 Secret 이름은 자동화 구현 시 확정합니다.
-

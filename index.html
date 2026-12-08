@@ -3,8 +3,6 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>전국 관광숙박·호텔 통합 대시보드</title>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<!-- CSV는 내장 파서로 읽으므로 PapaParse 외부 의존성을 제거했습니다. -->
 <style>
 :root{--bg:#f4f6fb;--card:#fff;--ink:#182238;--muted:#68758c;--blue:#3158c9;--line:#e5e9f2;--navy:#17264d}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,"Noto Sans KR",sans-serif}
@@ -12,7 +10,17 @@ header{background:linear-gradient(120deg,#142449,#3158c9);color:#fff;padding:34p
 header small{letter-spacing:.12em;font-weight:700;opacity:.8}h1{font-size:clamp(25px,4vw,37px);margin:10px 0}header p{margin:0;color:#dce5ff}
 main{max-width:1240px;margin:24px auto;padding:0 18px 50px}.meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px}.tag{background:#e7edff;color:#2949a5;padding:7px 11px;border-radius:30px;font-size:12px;font-weight:700}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}.card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:18px;box-shadow:0 4px 16px #1822380a}.klabel{font-size:13px;color:var(--muted)}.kval{font-size:clamp(22px,3vw,30px);font-weight:800;margin:8px 0}.hint{font-size:11px;color:var(--muted)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:15px}.panel h2,.card h2{font-size:16px;margin:0 0 5px}.sub{font-size:12px;color:var(--muted);margin-bottom:12px}.chart{height:290px;position:relative}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:15px}.panel h2,.card h2{font-size:16px;margin:0 0 5px}.sub{font-size:12px;color:var(--muted);margin-bottom:12px}.chart{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.chart li{display:grid;grid-template-columns:minmax(5.2rem,auto) 1fr auto;align-items:center;column-gap:8px;font-size:12px}
+.chart-value{min-width:4.5rem;text-align:right;font-variant-numeric:tabular-nums}
+.chart meter{width:100%;height:10px;appearance:none}
+.chart meter::-webkit-meter-bar{background:#edf0f5;border:0;border-radius:4px}
+.chart meter::-webkit-meter-optimum-value{background:#5273d8;border-radius:4px}
+.chart meter::-moz-meter-bar{background:#5273d8;border-radius:4px}
+.chart li.chart-error{display:block;color:var(--muted)}
+.insights{margin-top:15px;font-size:14px;line-height:1.6}
+.insights h3{margin:10px 0 4px;font-size:13px}
+.insights p{margin:0}
 .note{background:#fff8e8;border:1px solid #f1dfb5;color:#70551b;padding:14px;border-radius:12px;margin:15px 0;font-size:12px;line-height:1.7}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 12px}.tab{border:1px solid #dce2ef;background:#fff;color:#34415b;padding:9px 14px;border-radius:9px;cursor:pointer;font-weight:700}.tab.active{background:var(--navy);color:white;border-color:var(--navy)}
 .filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:9px;margin:14px 0}input,select{width:100%;padding:11px;border:1px solid #dce2ef;border-radius:9px;background:#fff;color:var(--ink);font-size:13px}
@@ -20,7 +28,7 @@ main{max-width:1240px;margin:24px auto;padding:0 18px 50px}.meta{display:flex;ga
 .pager{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:12px;color:var(--muted)}button{border:1px solid #dce2ef;background:white;border-radius:8px;padding:8px 12px;cursor:pointer}.buttonrow{display:flex;gap:7px}
 footer{font-size:12px;color:var(--muted);line-height:1.8;margin-top:22px;border-top:1px solid var(--line);padding-top:15px}a{color:#3158c9}
 .status{font-size:12px;color:var(--muted);padding:9px 0}
-@media(max-width:760px){.kpis{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.chart{height:260px}.filters{grid-template-columns:1fr}}
+@media(max-width:760px){.kpis{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.filters{grid-template-columns:1fr}}
 @media(max-width:420px){.card{padding:13px}}
 </style>
 </head>
@@ -35,103 +43,254 @@ footer{font-size:12px;color:var(--muted);line-height:1.8;margin-top:22px;border-
 <div class="card"><div class="klabel">등급 인정 호텔 수</div><div class="kval" id="kpiHotels">불러오는 중</div><div class="hint">2026.06.01 · 개별 호텔 목록</div></div>
 <div class="card"><div class="klabel">등급 인정 호텔 객실 수</div><div class="kval" id="kpiHotelRooms">불러오는 중</div><div class="hint">2026.06.01 · 개별 호텔 목록</div></div>
 </section>
-<div class="note"><b>자료 해석 시 주의</b><br>관광숙박시설 집계(2025.12.31)와 등급 인정 호텔 목록(2026.06.01)은 기준일과 포함 범위가 다릅니다. 두 수치를 동일 모집단으로 간주하거나 직접 증감 비교하지 않습니다. 제공된 자료에는 전체 숙박업의 개·폐업 이력이 없으므로 이 자료만으로 폐업률·생존율을 계산할 수 없습니다.</div>
+<div class="note"><b>자료 해석 시 주의</b><br>관광숙박시설 집계(2025.12.31)와 등급 인정 호텔 목록(2026.06.01)은 기준일과 포함 범위가 다릅니다. 두 수치를 동일 모집단으로 간주하거나 직접 증감 비교하지 않습니다. 제공된 자료에는 폐업률·생존율을 산출하려면 전체 숙박업의 개·폐업 이력이 필요합니다.</div>
+<section class="card insights" aria-labelledby="insightsHeading">
+<h2 id="insightsHeading">주요 분석</h2>
+<h3>관광숙박시설 공급</h3><p id="tourInsight">관광숙박시설 집계 중입니다.</p>
+<h3>등급 인정 호텔 분포</h3><p id="hotelInsight">호텔 목록 집계 중입니다.</p>
+</section>
 <section class="grid">
-<div class="card panel"><h2>관광숙박시설 업태별 업체 수</h2><div class="sub">관광숙박시설 현황 · 2025.12.31</div><div class="chart"><canvas id="typeCountChart"></canvas></div></div>
-<div class="card panel"><h2>관광숙박시설 업태별 객실 수</h2><div class="sub">관광숙박시설 현황 · 2025.12.31</div><div class="chart"><canvas id="typeRoomChart"></canvas></div></div>
-<div class="card panel"><h2>지역별 등급 인정 호텔 수</h2><div class="sub">호텔 개별 목록을 지역별로 재집계 · 2026.06.01</div><div class="chart"><canvas id="regionChart"></canvas></div></div>
-<div class="card panel"><h2>등급별 호텔 수</h2><div class="sub">호텔 개별 목록 기준 · 2026.06.01</div><div class="chart"><canvas id="gradeChart"></canvas></div></div>
+<div class="card panel"><h2>관광숙박시설 업태별 업체 수</h2><div class="sub">관광숙박시설 현황 · 2025.12.31</div><ul class="chart" id="typeCountChart"></ul></div>
+<div class="card panel"><h2>관광숙박시설 업태별 객실 수</h2><div class="sub">관광숙박시설 현황 · 2025.12.31</div><ul class="chart" id="typeRoomChart"></ul></div>
+<div class="card panel"><h2>지역별 등급 인정 호텔 수</h2><div class="sub">호텔 개별 목록을 지역별로 재집계 · 2026.06.01</div><ul class="chart" id="regionChart"></ul></div>
+<div class="card panel"><h2>등급별 호텔 수</h2><div class="sub">호텔 개별 목록 기준 · 2026.06.01</div><ul class="chart" id="gradeChart"></ul></div>
 </section>
 <div class="tabs"><button class="tab active" data-tab="hotel">호텔 개별 목록</button><button class="tab" data-tab="supply">관광숙박시설 업태별 집계</button><button class="tab" data-tab="region">관광숙박시설 지역별 집계</button></div>
 <section class="card" id="hotelSection"><h2>호텔 상세 검색</h2><div class="sub">호텔명·주소·지역 검색 및 등급·지역 필터 · 자료 기준일 2026.06.01</div>
-<div class="filters"><input id="searchInput" placeholder="호텔명, 주소, 전화번호 검색"><select id="regionFilter"><option value="">전체 지역</option></select><select id="gradeFilter"><option value="">전체 등급</option></select></div>
+<div class="filters"><input id="searchInput" disabled aria-label="호텔 검색" placeholder="호텔명, 주소, 전화번호 검색"><select id="regionFilter" disabled aria-label="지역"><option value="">전체 지역</option></select><select id="gradeFilter" disabled aria-label="등급"><option value="">전체 등급</option></select></div>
 <div class="status" id="hotelStatus">원본 CSV를 불러오는 중입니다.</div>
 <div class="tablewrap"><table><thead><tr><th>호텔명</th><th>지역</th><th>호텔업 구분</th><th>등급</th><th class="num">객실 수</th><th>등급 결정일</th><th>홈페이지</th></tr></thead><tbody id="hotelRows"></tbody></table></div>
-<div class="pager"><span id="pageInfo"></span><div class="buttonrow"><button id="prevPage">이전</button><button id="nextPage">다음</button></div></div></section>
+<div class="pager"><span id="pageInfo"></span><div class="buttonrow"><button id="prevPage" disabled>이전</button><button id="nextPage" disabled>다음</button></div></div></section>
 <section class="card" id="supplySection" hidden><h2>업태별 관광숙박시설 공급 현황</h2><div class="sub">업체 수와 객실 수는 별도 단위로 집계 · 2025.12.31</div><div class="tablewrap"><table><thead><tr><th>업태</th><th class="num">업체 수</th><th class="num">객실 수</th><th class="num">객실 비중</th></tr></thead><tbody id="supplyRows"></tbody></table></div></section>
 <section class="card" id="regionSection" hidden><h2>지역별 관광숙박시설 공급 현황</h2><div class="sub">업태 전체 합산 · 2025.12.31</div><div class="tablewrap"><table><thead><tr><th>지역</th><th class="num">업체 수</th><th class="num">객실 수</th></tr></thead><tbody id="tourRegionRows"></tbody></table></div></section>
 <footer><b>데이터 출처</b><br>문화체육관광부, 「전국 관광숙박시설 현황」(2025.12.31 기준), 「전국호텔현황」(2026.06.01 기준). 원본 CSV를 저장소에서 직접 읽어 차트와 검색 결과를 구성합니다.<br>
-<a href="./문화체육관광부_전국 관광숙박시설 현황_20251231.csv">관광숙박시설 원본 CSV</a> · <a href="./문화체육관광부_전국호텔현황_20260601%20(2).csv">호텔 현황 원본 CSV</a><br>
+<a id="tourCSV" href="./문화체육관광부_전국%20관광숙박시설%20현황_20251231.csv" download>관광숙박시설 원본 CSV</a> · <a id="hotelCSV" href="./문화체육관광부_전국호텔현황_20260601%20(2).csv" download>호텔 현황 원본 CSV</a><br>
 본 대시보드는 현황 데이터 시각화이며, 창업·폐업 이력 자료가 추가되기 전에는 폐업률을 계산하지 않습니다. 자료 기준일 및 범위를 확인한 뒤 활용하세요.</footer>
 </main>
 <script>
-const FILES={tour:"문화체육관광부_전국 관광숙박시설 현황_20251231.csv",hotel:"문화체육관광부_전국호텔현황_20260601 (2).csv"};
-const fmt=n=>Number(n||0).toLocaleString("ko-KR");
-const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let hotels=[],tourRows=[],filtered=[],page=1,pageSize=25,charts={};
-function parseCSVText(text){
- const rows=[];let row=[],field="",quoted=false;
- for(let i=0;i<text.length;i++){const c=text[i];if(quoted){if(c==='"'&&text[i+1]==='"'){field+='"';i++}else if(c==='"')quoted=false;else field+=c}else if(c==='"'){quoted=true}else if(c===","){row.push(field);field=""}else if(c==="\n"||c==="\r"){if(c==="\r"&&text[i+1]==="\n")i++;row.push(field);if(row.some(v=>v.trim()!==""))rows.push(row);row=[];field=""}else field+=c}
- row.push(field);if(row.some(v=>v.trim()!==""))rows.push(row);if(!rows.length)throw Error("CSV 파일이 비어 있습니다.");
- const headers=rows.shift().map((v,i)=>i===0?v.replace(/^\uFEFF/,"").trim():v.trim());
- return rows.map(values=>Object.fromEntries(headers.map((h,i)=>[h,(values[i]??"").trim()])));
+const REGIONS = ["서울", "부산", "대구", "인천", "광주", "대전", "울산", "세종", "경기", "강원", "충북", "충남", "전북", "전남", "경북", "경남", "제주"];
+const fmt = n => Number(n).toLocaleString("ko-KR");
+const percent = (value, total) => total ? (100 * value / total).toFixed(1) + "%" : "—";
+const el = id => document.getElementById(id);
+const safe = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"}[c]));
+
+let hotels = [], filtered = [], page = 1;
+const pageSize = 25;
+
+function decodeCSV(bytes) {
+  try {
+    return new TextDecoder("utf-8", {fatal: true}).decode(bytes);
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
+    // The original Ministry CSVs use the Korean Windows code page.
+    return new TextDecoder("euc-kr", {fatal: true}).decode(bytes);
+  }
 }
-function parseCSV(name){
- return fetch("./"+encodeURIComponent(name)+"?v=20261207",{cache:"no-store"})
-  .then(response=>{
-   if(!response.ok) throw new Error(name+" 파일 로딩 실패 (HTTP "+response.status+")");
-   return response.text();
-  })
-  .then(text=>{
-   // PapaParse 없이 CSV의 따옴표, 쉼표, 줄바꿈을 직접 처리합니다.
-   const rows=[]; let row=[], field="", quoted=false;
-   text=text.replace(/^\uFEFF/,"");
-   for(let i=0;i<text.length;i++){
-    const ch=text[i];
-    if(ch==='"'){
-     if(quoted && text[i+1]==='"'){field+='"';i++;}
-     else quoted=!quoted;
-    } else if(ch==="," && !quoted){
-     row.push(field);field="";
-    } else if((ch==="\n" || ch==="\r") && !quoted){
-     if(ch==="\r" && text[i+1]==="\n") i++;
-     row.push(field);field="";
-     if(row.some(value=>value.trim()!=="")) rows.push(row);
-     row=[];
-    } else field+=ch;
-   }
-   if(field.length || row.length){row.push(field);if(row.some(value=>value.trim()!==""))rows.push(row);}
-   if(rows.length<2) throw new Error(name+" 파일에 데이터가 없습니다.");
-   const headers=rows.shift().map(value=>value.trim());
-   return rows.map(values=>Object.fromEntries(headers.map((header,index)=>[header,(values[index]??"").trim()])));
+
+function parseCSV(text, requiredHeaders) {
+  const rows = [];
+  let row = [], field = "", quoted = false;
+  function endRow() {
+    row.push(field);
+    if (row.some(value => value.trim())) rows.push(row);
+    row = [];
+    field = "";
+  }
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') {
+        field += '"';
+        i++;
+      } else if (ch === '"') {
+        quoted = false;
+      } else {
+        field += ch;
+      }
+    } else if (ch === '"' && field === "") {
+      quoted = true;
+    } else if (ch === ",") {
+      row.push(field);
+      field = "";
+    } else if (ch === "\r" || ch === "\n") {
+      if (ch === "\r" && text[i + 1] === "\n") i++;
+      endRow();
+    } else {
+      field += ch;
+    }
+  }
+  if (quoted) throw new Error("CSV의 인용 필드가 닫히지 않았습니다.");
+  endRow();
+  const headers = rows.shift()?.map(value => value.trim()) ?? [];
+  const missing = requiredHeaders.filter(header => !headers.includes(header));
+  if (missing.length) throw new Error("CSV에 필요한 열이 없습니다 (" + missing.join(", ") + ").");
+  if (!rows.length) throw new Error("CSV에 데이터가 없습니다.");
+  return rows.map((values, index) => {
+    if (values.length !== headers.length) throw new Error("CSV 데이터 " + fmt(index + 1) + "행의 열 개수가 올바르지 않습니다.");
+    return Object.fromEntries(headers.map((header, i) => [header, values[i].trim()]));
   });
 }
-function makeChart(id,type,labels,values,horizontal=false){
- const canvas=document.getElementById(id);
- if(!canvas) return;
- if(typeof Chart==="undefined"){
-  console.warn("Chart.js를 불러오지 못해 그래프를 생략합니다. 표와 요약 데이터는 계속 표시됩니다.");
-  canvas.parentElement.innerHTML='<div class="status">그래프 라이브러리를 불러오지 못했습니다. 표와 요약 데이터는 정상적으로 이용할 수 있습니다.</div>';
-  return;
- }
- if(charts[id]) charts[id].destroy();
- charts[id]=new Chart(canvas,{type,data:{labels,datasets:[{data:values,backgroundColor:"#5273d8",borderRadius:5,borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:horizontal?"y":"x",plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,grid:{color:"#edf0f5"}},y:{beginAtZero:true,grid:{display:horizontal?false:true}}}}});
+
+async function readCSV(linkId, requiredHeaders) {
+  const response = await fetch(el(linkId).href, {cache: "no-cache"});
+  if (!response.ok) throw new Error("원본 CSV 요청 실패 (HTTP " + response.status + ")");
+  const bytes = await response.arrayBuffer();
+  return parseCSV(decodeCSV(bytes), requiredHeaders);
 }
-function tourismAggregate(rows){
- const map={};rows.forEach(r=>{const key=r["구분"];if(!map[key])map[key]={type:key,count:0,rooms:0};const val=Number(r["서울"]||0)+Number(r["부산"]||0)+Number(r["대구"]||0)+Number(r["인천"]||0)+Number(r["광주"]||0)+Number(r["대전"]||0)+Number(r["울산"]||0)+Number(r["세종"]||0)+Number(r["경기"]||0)+Number(r["강원"]||0)+Number(r["충북"]||0)+Number(r["충남"]||0)+Number(r["전북"]||0)+Number(r["전남"]||0)+Number(r["경북"]||0)+Number(r["경남"]||0)+Number(r["제주"]||0);if(r["분류"]==="업체수")map[key].count+=val;else if(r["분류"]==="객실수")map[key].rooms+=val});return Object.values(map)}
-function initTour(rows){
- tourRows=rows;const ag=tourismAggregate(rows),regionNames=["서울","부산","대구","인천","광주","대전","울산","세종","경기","강원","충북","충남","전북","전남","경북","경남","제주"];
- const regions=regionNames.map(region=>({region,count:rows.filter(r=>r["분류"]==="업체수").reduce((a,r)=>a+Number(r[region]||0),0),rooms:rows.filter(r=>r["분류"]==="객실수").reduce((a,r)=>a+Number(r[region]||0),0)}));
- const totalCount=ag.reduce((a,x)=>a+x.count,0),totalRooms=ag.reduce((a,x)=>a+x.rooms,0);
- document.getElementById("kpiEst").textContent=fmt(totalCount)+"개";document.getElementById("kpiRooms").textContent=fmt(totalRooms)+"실";
- makeChart("typeCountChart","bar",ag.map(x=>x.type),ag.map(x=>x.count),true);makeChart("typeRoomChart","bar",ag.map(x=>x.type),ag.map(x=>x.rooms),true);
- document.getElementById("supplyRows").innerHTML=ag.sort((a,b)=>b.count-a.count).map(x=>'<tr><td>'+safe(x.type)+'</td><td class="num">'+fmt(x.count)+'</td><td class="num">'+fmt(x.rooms)+'</td><td class="num">'+(totalRooms?((x.rooms/totalRooms)*100).toFixed(1):"0.0")+'%</td></tr>').join("");
- document.getElementById("tourRegionRows").innerHTML=regions.sort((a,b)=>b.count-a.count).map(x=>'<tr><td>'+safe(x.region)+'</td><td class="num">'+fmt(x.count)+'</td><td class="num">'+fmt(x.rooms)+'</td></tr>').join("");
+
+function asCount(value) {
+  if (!/^\d+$|^\d{1,3}(,\d{3})+$/.test(value)) {
+    throw new Error("업체 수 또는 객실 수에 정수가 아닌 값이 있습니다.");
+  }
+  const count = Number(value.replaceAll(",", ""));
+  if (!Number.isSafeInteger(count)) throw new Error("업체 수 또는 객실 수가 허용 범위를 벗어났습니다.");
+  return count;
 }
-function initHotels(rows){
- hotels=rows.map(r=>({...r,객실수:Number(r["객실수"]||0)}));document.getElementById("kpiHotels").textContent=fmt(hotels.length)+"개";document.getElementById("kpiHotelRooms").textContent=fmt(hotels.reduce((a,x)=>a+x.객실수,0))+"실";
- const regions=[...new Set(hotels.map(x=>x["지역"]).filter(Boolean))].sort();const grades=[...new Set(hotels.map(x=>x["결정 등급"]).filter(Boolean))].sort((a,b)=>b.localeCompare(a,"ko"));
- regions.forEach(x=>document.getElementById("regionFilter").add(new Option(x,x)));grades.forEach(x=>document.getElementById("gradeFilter").add(new Option(x,x)));
- const rc=regions.map(region=>hotels.filter(x=>x["지역"]===region).length).sort((a,b)=>b-a);const rn=regions.map(region=>({name:region,count:hotels.filter(x=>x["지역"]===region).length})).sort((a,b)=>b.count-a.count);
- const gn=grades.map(g=>hotels.filter(x=>x["결정 등급"]===g).length);
- makeChart("regionChart","bar",rn.map(x=>x.name),rn.map(x=>x.count),true);makeChart("gradeChart","bar",grades,gn,false);
- applyFilters();
+
+function renderChart(id, rows, labelKey, valueKey, unit) {
+  const maximum = Math.max(1, ...rows.map(row => row[valueKey]));
+  const chart = el(id);
+  chart.replaceChildren(...rows.map(row => {
+    const label = row[labelKey];
+    const value = row[valueKey];
+    const item = document.createElement("li");
+    const name = document.createElement("span");
+    name.textContent = label;
+    const bar = document.createElement("meter");
+    bar.max = maximum;
+    bar.value = value;
+    bar.setAttribute("aria-hidden", "true");
+    const amount = document.createElement("span");
+    amount.className = "chart-value";
+    amount.textContent = fmt(value) + unit;
+    item.append(name, bar, amount);
+    return item;
+  }));
 }
+
+function initTour(rows) {
+  const types = new Map();
+  const regions = REGIONS.map(region => ({region, count: 0, rooms: 0}));
+  const units = new Map([["업체수", "count"], ["객실수", "rooms"]]);
+  for (const row of rows) {
+    const name = row["구분"];
+    const key = units.get(row["분류"]);
+    if (!name || !key) throw new Error("관광숙박시설 CSV의 업태 또는 분류 값이 올바르지 않습니다.");
+    if (!types.has(name)) types.set(name, {type: name, count: 0, rooms: 0});
+    for (const region of regions) {
+      const value = asCount(row[region.region]);
+      region[key] += value;
+      types.get(name)[key] += value;
+    }
+  }
+  const byCount = [...types.values()].sort((a, b) => b.count - a.count);
+  const byRooms = [...byCount].sort((a, b) => b.rooms - a.rooms);
+  const regionsByCount = regions.sort((a, b) => b.count - a.count);
+  const totalCount = byCount.reduce((sum, row) => sum + row.count, 0);
+  const totalRooms = byRooms.reduce((sum, row) => sum + row.rooms, 0);
+
+  el("kpiEst").textContent = fmt(totalCount) + "개";
+  el("kpiRooms").textContent = fmt(totalRooms) + "실";
+  const topCount = byCount[0], topRooms = byRooms[0], topRegion = regionsByCount[0];
+  el("tourInsight").textContent = `업체 수는 ${topCount.type}이 ${fmt(topCount.count)}개(${percent(topCount.count, totalCount)})로 가장 많습니다. 객실 수는 ${topRooms.type}이 ${fmt(topRooms.rooms)}실(${percent(topRooms.rooms, totalRooms)})로 가장 많고, 업체가 가장 많은 지역은 ${topRegion.region}(${fmt(topRegion.count)}개)입니다.`;
+  renderChart("typeCountChart", byCount, "type", "count", "개");
+  renderChart("typeRoomChart", byRooms, "type", "rooms", "실");
+  el("supplyRows").innerHTML = byCount.map(row =>
+    `<tr><td>${safe(row.type)}</td><td class="num">${fmt(row.count)}</td><td class="num">${fmt(row.rooms)}</td><td class="num">${percent(row.rooms, totalRooms)}</td></tr>`
+  ).join("");
+  el("tourRegionRows").innerHTML = regionsByCount.map(row =>
+    `<tr><td>${safe(row.region)}</td><td class="num">${fmt(row.count)}</td><td class="num">${fmt(row.rooms)}</td></tr>`
+  ).join("");
+}
+
+function countHotels(column) {
+  const counts = new Map();
+  for (const hotel of hotels) {
+    const label = hotel[column] || "미기재";
+    counts.set(label, (counts.get(label) ?? 0) + 1);
+  }
+  return [...counts].map(([name, count]) => ({name, count})).sort((a, b) => b.count - a.count);
+}
+
+function initHotels(rows) {
+  hotels = rows.map(row => ({...row, 객실수: asCount(row["객실수"])}));
+  const regions = countHotels("지역");
+  const grades = countHotels("결정 등급");
+  const totalRooms = hotels.reduce((sum, row) => sum + row.객실수, 0);
+
+  el("kpiHotels").textContent = fmt(hotels.length) + "개";
+  el("kpiHotelRooms").textContent = fmt(totalRooms) + "실";
+  const topRegion = regions.find(row => row.name !== "미기재");
+  const topGrade = grades.find(row => row.name !== "미기재");
+  const insights = [];
+  if (topRegion) insights.push(`호텔 수가 가장 많은 지역은 ${topRegion.name}(${fmt(topRegion.count)}개, ${percent(topRegion.count, hotels.length)})입니다.`);
+  if (topGrade) insights.push(`가장 많은 등급은 ${topGrade.name}(${fmt(topGrade.count)}개, ${percent(topGrade.count, hotels.length)})입니다.`);
+  el("hotelInsight").textContent = insights.join(" ") || "지역과 등급 정보가 기재된 호텔이 없습니다.";
+  for (const [id, groups] of [["regionFilter", regions], ["gradeFilter", grades]]) {
+    const labels = groups.map(group => group.name).filter(label => label !== "미기재");
+    labels.sort((a, b) => id === "gradeFilter" ? b.localeCompare(a, "ko") : a.localeCompare(b, "ko"));
+    labels.forEach(label => el(id).add(new Option(label, label)));
+  }
+  renderChart("regionChart", regions, "name", "count", "개");
+  renderChart("gradeChart", grades, "name", "count", "개");
+  for (const id of ["searchInput", "regionFilter", "gradeFilter"]) el(id).disabled = false;
+  applyFilters();
+}
+
 function applyFilters(){const q=document.getElementById("searchInput").value.trim().toLowerCase(),r=document.getElementById("regionFilter").value,g=document.getElementById("gradeFilter").value;
  filtered=hotels.filter(x=>(!r||x["지역"]===r)&&(!g||x["결정 등급"]===g)&&(!q||[x["호텔명"],x["주소"],x["전화번호"],x["호텔업 구분"]].some(v=>String(v||"").toLowerCase().includes(q))));page=1;renderHotels()}
 function renderHotels(){const start=(page-1)*pageSize,items=filtered.slice(start,start+pageSize);document.getElementById("hotelRows").innerHTML=items.map(x=>'<tr><td>'+safe(x["호텔명"])+'</td><td>'+safe(x["지역"])+'</td><td>'+safe(x["호텔업 구분"])+'</td><td>'+safe(x["결정 등급"])+'</td><td class="num">'+fmt(x.객실수)+'</td><td>'+safe(x["등급 결정일"])+'</td><td>'+(x["홈페이지"]&&/^https?:\/\//i.test(x["홈페이지"])?'<a href="'+safe(x["홈페이지"])+'" target="_blank" rel="noopener">방문</a>':"-")+'</td></tr>').join("")||'<tr><td colspan="7">검색 결과가 없습니다.</td></tr>';document.getElementById("hotelStatus").textContent="전체 "+fmt(hotels.length)+"개 중 "+fmt(filtered.length)+"개 표시";document.getElementById("pageInfo").textContent=filtered.length?fmt(start+1)+"–"+fmt(Math.min(start+pageSize,filtered.length))+" / "+fmt(filtered.length):"0개";document.getElementById("prevPage").disabled=page<=1;document.getElementById("nextPage").disabled=page*pageSize>=filtered.length}
 document.getElementById("searchInput").addEventListener("input",applyFilters);document.getElementById("regionFilter").addEventListener("change",applyFilters);document.getElementById("gradeFilter").addEventListener("change",applyFilters);document.getElementById("prevPage").onclick=()=>{if(page>1){page--;renderHotels()}};document.getElementById("nextPage").onclick=()=>{if(page*pageSize<filtered.length){page++;renderHotels()}};
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));["hotel","supply","region"].forEach(k=>document.getElementById(k+"Section").hidden=k!==b.dataset.tab)}));
-Promise.all([parseCSV(FILES.tour),parseCSV(FILES.hotel)]).then(([t,h])=>{initTour(t);initHotels(h);document.getElementById("dataLoadStatus").textContent="데이터 로드 완료 · 관광숙박시설 "+fmt(t.length)+"행 · 호텔 "+fmt(h.length)+"개 · 두 원본 CSV를 기준으로 차트와 표를 구성했습니다."}).catch(e=>{document.getElementById("dataLoadStatus").textContent="데이터 로드 오류: "+e.message;document.getElementById("hotelStatus").textContent="데이터 로드 오류: "+e.message;["kpiEst","kpiRooms","kpiHotels","kpiHotelRooms"].forEach(id=>document.getElementById(id).textContent="확인 필요");console.error(e)});
+const datasets = [
+  {
+    name: "관광숙박시설",
+    link: "tourCSV",
+    headers: ["구분", "분류", ...REGIONS],
+    render: initTour,
+    kpis: ["kpiEst", "kpiRooms"],
+    charts: ["typeCountChart", "typeRoomChart"],
+    tables: [["supplyRows", 4], ["tourRegionRows", 3]],
+    insight: "tourInsight"
+  },
+  {
+    name: "등급 인정 호텔",
+    link: "hotelCSV",
+    headers: ["호텔명", "호텔업 구분", "결정 등급", "등급 결정일", "지역", "객실수", "주소", "전화번호", "홈페이지"],
+    render: initHotels,
+    kpis: ["kpiHotels", "kpiHotelRooms"],
+    charts: ["regionChart", "gradeChart"],
+    tables: [["hotelRows", 7]],
+    insight: "hotelInsight"
+  }
+];
+
+async function loadDataset(source) {
+  try {
+    const rows = await readCSV(source.link, source.headers);
+    source.render(rows);
+    return {message: source.name + " " + fmt(rows.length) + "행", ok: true};
+  } catch (error) {
+    const message = source.name + " · " + error.message;
+    el(source.insight).textContent = message;
+    source.kpis.forEach(id => el(id).textContent = "자료 확인 필요");
+    source.charts.forEach(id => {
+      const item = document.createElement("li");
+      item.className = "chart-error";
+      item.textContent = "원본 자료를 확인해 주세요.";
+      el(id).replaceChildren(item);
+    });
+    source.tables.forEach(([id, columns]) => {
+      el(id).innerHTML = `<tr><td colspan="${columns}">원본 자료를 불러오지 못했습니다.</td></tr>`;
+    });
+    if (source.link === "hotelCSV") el("hotelStatus").textContent = message;
+    return {message, ok: false};
+  }
+}
+
+Promise.all(datasets.map(loadDataset)).then(results => {
+  const status = results.every(result => result.ok) ? "데이터 로드 완료" : "데이터 상태 확인";
+  el("dataLoadStatus").textContent = [status, ...results.map(result => result.message)].join(" · ");
+});
 </script>
 </body></html>
